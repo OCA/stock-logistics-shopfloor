@@ -207,12 +207,17 @@ class SearchAction(Component):
         barcode = self._get_parse_results_value(parse_results, btype)
         if not barcode:
             return model.browse()
+        # Location barcode is unique per company
+        domain = model._check_company_domain(self.env.company)
         # First search location by barcode
-        res = model.search([("barcode", "=", barcode)], limit=self._limit)
+        res = model.search(
+            AND([domain, [("barcode", "=", barcode)]]), limit=self._limit
+        )
         # And only if we have not found through barcode search on the location name
         if len(res) < self._limit:
             res |= model.search(
-                [("name", "=", barcode)], limit=(self._limit - len(res))
+                AND([domain, [("name", "=", barcode)]]),
+                limit=(self._limit - len(res)),
             )
         return res
 
