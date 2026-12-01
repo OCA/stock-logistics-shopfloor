@@ -880,6 +880,7 @@ class LocationContentTransferSetDestinationChainSpecialCase(
         cls.picking_a = picking_a = cls._create_picking(lines=[(cls.product_c, 10)])
         cls.picking_b = picking_b = cls._create_picking(lines=[(cls.product_c, 10)])
         # connect a and b in a chain of moves
+        cls.picking_b.location_id = cls.picking_a.location_dest_id
         for move_a in picking_a.move_ids:
             for move_b in picking_b.move_ids:
                 if move_a.product_id == move_b.product_id:

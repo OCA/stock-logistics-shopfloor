@@ -18,7 +18,7 @@ class TestLocationContentTransferPutaway(LocationContentTransferCommonCase):
             .sudo()
             .create(
                 {
-                    "location_id": cls.stock_location.id,
+                    "location_id": cls.packing_location.id,
                     "name": "test",
                     "barcode": "test_loc",
                 }

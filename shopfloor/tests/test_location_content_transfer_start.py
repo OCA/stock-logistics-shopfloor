@@ -154,7 +154,7 @@ class TestLocationContentTransferStart(LocationContentTransferCommonCase):
     def test_scan_location_different_picking_type(self):
         """Content has different picking types, can't move"""
         picking_other_type = self._create_picking(
-            picking_type=self.wh.pick_type_id, lines=[(self.product_a, 10)]
+            picking_type=self.wh.pack_type_id, lines=[(self.product_a, 10)]
         )
         self._fill_stock_for_moves(
             picking_other_type.move_ids, location=self.content_loc
@@ -185,7 +185,7 @@ class LocationContentTransferStartSpecialCase(LocationContentTransferCommonCase)
     def test_scan_location_wrong_picking_type_error(self):
         """Content has different picking type than menu"""
         picking = self._create_picking(
-            picking_type=self.wh.pick_type_id,
+            picking_type=self.wh.pack_type_id,
             lines=[(self.product_a, 10), (self.product_b, 10)],
         )
         self._fill_stock_for_moves(
@@ -212,7 +212,7 @@ class LocationContentTransferStartSpecialCase(LocationContentTransferCommonCase)
         self.menu.sudo().allow_unreserve_other_moves = True
 
         picking = self._create_picking(
-            picking_type=self.wh.pick_type_id,
+            picking_type=self.wh.pack_type_id,
             lines=[(self.product_a, 10), (self.product_b, 10)],
         )
         self._fill_stock_for_moves(
@@ -220,13 +220,24 @@ class LocationContentTransferStartSpecialCase(LocationContentTransferCommonCase)
         )
         picking.action_assign()
         # place goods in shelf1 to ensure the original picking can take goods here
+        shelf1 = (
+            self.env["stock.location"]
+            .sudo()
+            .create(
+                {
+                    "name": "Content Shelf1",
+                    "barcode": "ContentShelf1",
+                    "location_id": self.picking_type.default_location_src_id.id,
+                }
+            )
+        )
         other_pack_a = self.env["stock.quant.package"].create({})
         other_pack_b = self.env["stock.quant.package"].create({})
         self._update_qty_in_location(
-            self.shelf1, self.product_a, 10, package=other_pack_a
+            shelf1, self.product_a, 10, package=other_pack_a
         )
         self._update_qty_in_location(
-            self.shelf1, self.product_b, 10, package=other_pack_b
+            shelf1, self.product_b, 10, package=other_pack_b
         )
         response = self.service.dispatch(
             "scan_location", params={"barcode": self.content_loc.barcode}
@@ -250,12 +261,12 @@ class LocationContentTransferStartSpecialCase(LocationContentTransferCommonCase)
             [
                 {
                     "qty_picked": 0.0,
-                    "location_id": self.shelf1.id,
+                    "location_id": shelf1.id,
                     "package_id": other_pack_a.id,
                 },
                 {
                     "qty_picked": 0.0,
-                    "location_id": self.shelf1.id,
+                    "location_id": shelf1.id,
                     "package_id": other_pack_b.id,
                 },
             ],
@@ -307,7 +318,7 @@ class LocationContentTransferStartSpecialCase(LocationContentTransferCommonCase)
         self.menu.sudo().allow_unreserve_other_moves = True
 
         picking = self._create_picking(
-            picking_type=self.wh.pick_type_id,
+            picking_type=self.wh.pack_type_id,
             lines=[(self.product_a, 10), (self.product_b, 10)],
         )
         self._fill_stock_for_moves(
