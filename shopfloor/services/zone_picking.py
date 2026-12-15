@@ -975,8 +975,19 @@ class ZonePicking(Component):
                 qty_done=quantity,
             )
 
-        # If no destination package
-        if self._packing_required() and not move_line.result_package_id:
+        # If no destination package, or if a partial quantity is processed
+        # from a line moving a whole package: the source package cannot be the
+        # destination of the partial quantity, a new package is required.
+        partial_qty = quantity is not None and not self._move_line_full_qty(
+            move_line, quantity
+        )
+        result_pkg_is_source = (
+            move_line.result_package_id
+            and move_line.result_package_id == move_line.package_id
+        )
+        if self._packing_required() and (
+            not move_line.result_package_id or (partial_qty and result_pkg_is_source)
+        ):
             return self._response_for_set_line_destination(
                 move_line,
                 message=self.msg_store.dest_package_required(),
