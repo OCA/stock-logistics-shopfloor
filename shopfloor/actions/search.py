@@ -242,7 +242,10 @@ class SearchAction(Component):
         barcode = self._get_parse_results_value(parse_results, btype)
         if not barcode:
             return model.browse()
-        picking = model.search([("name", "=", barcode)], limit=self._limit)
+        domain = model._check_company_domain(self.env.company)
+        picking = model.search(
+            AND([domain, [("name", "=", barcode)]]), limit=self._limit
+        )
         # We need to split the domain in two different searches
         # as there might be a case where
         # the name of a picking is the same as the origin of another picking
@@ -257,7 +260,9 @@ class SearchAction(Component):
                 ("origin", "=", barcode),
                 ("state", "=", "assigned"),
             ]
-            return model.search(source_document_domain, limit=self._limit)
+            return model.search(
+                AND([domain, source_document_domain]), limit=self._limit
+            )
         return model.browse()
 
     def _find_product(self, parse_results, btype="product"):
