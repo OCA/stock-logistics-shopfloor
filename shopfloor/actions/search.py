@@ -292,12 +292,12 @@ class SearchAction(Component):
         barcode = self._get_parse_results_value(parse_results, btype)
         if not barcode:
             return model.browse()
-        domain = [
-            "|",
-            ("company_id", "=", self.env.company.id),
-            ("company_id", "=", False),
-            ("name", "=", barcode),
-        ]
+        domain = AND(
+            [
+                model._check_company_domain(self.env.company),
+                [("name", "=", barcode)],
+            ]
+        )
         products = self.env["product.product"]
         if parse_results.get("product"):
             errors = []
