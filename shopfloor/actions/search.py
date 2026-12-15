@@ -207,12 +207,17 @@ class SearchAction(Component):
         barcode = self._get_parse_results_value(parse_results, btype)
         if not barcode:
             return model.browse()
+        # Location barcode is unique per company
+        domain = model._check_company_domain(self.env.company)
         # First search location by barcode
-        res = model.search([("barcode", "=", barcode)], limit=self._limit)
+        res = model.search(
+            AND([domain, [("barcode", "=", barcode)]]), limit=self._limit
+        )
         # And only if we have not found through barcode search on the location name
         if len(res) < self._limit:
             res |= model.search(
-                [("name", "=", barcode)], limit=(self._limit - len(res))
+                AND([domain, [("name", "=", barcode)]]),
+                limit=(self._limit - len(res)),
             )
         return res
 
@@ -237,7 +242,10 @@ class SearchAction(Component):
         barcode = self._get_parse_results_value(parse_results, btype)
         if not barcode:
             return model.browse()
-        picking = model.search([("name", "=", barcode)], limit=self._limit)
+        domain = model._check_company_domain(self.env.company)
+        picking = model.search(
+            AND([domain, [("name", "=", barcode)]]), limit=self._limit
+        )
         # We need to split the domain in two different searches
         # as there might be a case where
         # the name of a picking is the same as the origin of another picking
@@ -252,7 +260,9 @@ class SearchAction(Component):
                 ("origin", "=", barcode),
                 ("state", "=", "assigned"),
             ]
-            return model.search(source_document_domain, limit=self._limit)
+            return model.search(
+                AND([domain, source_document_domain]), limit=self._limit
+            )
         return model.browse()
 
     def _find_product(self, parse_results, btype="product"):
@@ -260,8 +270,14 @@ class SearchAction(Component):
         barcode = self._get_parse_results_value(parse_results, btype)
         if not barcode:
             return model.browse()
+        domain = AND(
+            [
+                model._check_company_domain(self.env.company),
+                ["|", ("barcode", "=", barcode), ("default_code", "=", barcode)],
+            ]
+        )
         products = model.search(
-            ["|", ("barcode", "=", barcode), ("default_code", "=", barcode)],
+            domain,
             limit=None if self._products else self._limit,
         )
         if self._products and products:
@@ -276,12 +292,12 @@ class SearchAction(Component):
         barcode = self._get_parse_results_value(parse_results, btype)
         if not barcode:
             return model.browse()
-        domain = [
-            "|",
-            ("company_id", "=", self.env.company.id),
-            ("company_id", "=", False),
-            ("name", "=", barcode),
-        ]
+        domain = AND(
+            [
+                model._check_company_domain(self.env.company),
+                [("name", "=", barcode)],
+            ]
+        )
         products = self.env["product.product"]
         if parse_results.get("product"):
             errors = []
