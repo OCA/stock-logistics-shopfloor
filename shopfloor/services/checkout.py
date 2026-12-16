@@ -1,5 +1,6 @@
 # Copyright 2020 Camptocamp SA (http://www.camptocamp.com)
 # Copyright 2020 Jacques-Etienne Baudoux (BCIM) <je@bcim.be>
+# Copyright 2026 Michael Tietz (MT Software) <mtietz@mt-software.de>
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 
 from werkzeug.exceptions import BadRequest
@@ -246,7 +247,7 @@ class Checkout(Component):
             return self._response_for_select_document(
                 message=self.msg_store.location_not_allowed()
             )
-        lines = location.source_move_line_ids
+        lines = location.reserved_move_line_ids
         pickings = lines.mapped("picking_id")
         if len(pickings) > 1:
             return self._response_for_select_document(
